@@ -89,7 +89,7 @@ public class ArchivoService {
     private static byte[] decodificar(String adjunto) {
         // Cota antes de decodificar: 4 caracteres de base64 son 3 bytes
         if (adjunto.length() / 4 * 3 > MAXIMO_POR_ARCHIVO + 2) {
-            throw Errores.demasiadoGrande();
+            throw rechazarPorTamano();
         }
         try {
             return Base64.getDecoder().decode(adjunto);
@@ -103,13 +103,18 @@ public class ArchivoService {
         for (byte[] contenido : contenidos) {
             total += contenido.length;
             if (contenido.length > MAXIMO_POR_ARCHIVO || total > MAXIMO_POR_PEDIDO) {
-                throw Errores.demasiadoGrande();
+                throw rechazarPorTamano();
             }
             if (!aceptarCualquiera && TipoArchivo.detectar(contenido) == TipoArchivo.OTRO) {
                 log.atWarn().addKeyValue("motivo", "tipo").log("archivo.rechazado");
                 throw Errores.invalido("Solo se aceptan JPG, PNG, GIF y PDF");
             }
         }
+    }
+
+    private static RuntimeException rechazarPorTamano() {
+        log.atWarn().addKeyValue("motivo", "tamano").log("archivo.rechazado");
+        return Errores.demasiadoGrande();
     }
 
     private void borrarSiSeDeshace(List<String> nombres) {

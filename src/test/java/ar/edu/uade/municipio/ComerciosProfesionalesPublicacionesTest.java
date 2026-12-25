@@ -55,6 +55,20 @@ class ComerciosProfesionalesPublicacionesTest extends ApiTest {
     }
 
     @Test
+    void admiteImagenesDeHastaDiezMegasEnBase64() {
+        String ana = tokenDe(ANA);
+        byte[] limite = Arrays.copyOf(JPG, 10 * 1024 * 1024);
+        byte[] excedida = Arrays.copyOf(JPG, 10 * 1024 * 1024 + 1);
+
+        assertThat(crear(ana, comercio("Grande", ANA, List.of(base64(limite), base64(limite)))).estado())
+                .isEqualTo(201);
+        assertThat(crear(ana, comercio("Excedida", ANA, List.of(base64(excedida)))).estado()).isEqualTo(413);
+        assertThat(leer(put("/comercio/cantidadPaginas", vecino(ana)), Integer.class)).isEqualTo(1);
+        assertThat(lista(put("/comercio/propios/" + ANA, vecino(ana)), App.Comercio.class))
+                .extracting(c -> c.nombre).containsExactly("Grande");
+    }
+
+    @Test
     void listaComerciosYMuestraElDocumentoSoloASuDueno() {
         String ana = tokenDe(ANA);
         String beto = tokenDe(BETO);
