@@ -1,50 +1,55 @@
 package ar.edu.uade.municipio.controller;
 
-import ar.edu.uade.municipio.dto.AutenticacionDTO;
-import ar.edu.uade.municipio.dto.AutenticacionSitioDTO;
-import ar.edu.uade.municipio.entity.Desperfecto;
-import ar.edu.uade.municipio.entity.Sector;
-import ar.edu.uade.municipio.entity.Sitio;
-import ar.edu.uade.municipio.service.CatalogoService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import ar.edu.uade.municipio.dto.CatalogoDto;
+import ar.edu.uade.municipio.security.Sesion;
+import ar.edu.uade.municipio.service.CatalogoService;
+import jakarta.validation.Valid;
 
 @RestController
 public class CatalogoController {
 
-    @Autowired
-    private CatalogoService catalogoService;
+    private final CatalogoService catalogo;
+
+    public CatalogoController(CatalogoService catalogo) {
+        this.catalogo = catalogo;
+    }
 
     @PutMapping("/rubro/todos")
-    public ResponseEntity<List<Sector>> obtenerSectores(@RequestBody AutenticacionDTO autenticacion) {
-        List<Sector> sectores = catalogoService.obtenerSectores();
-        return ResponseEntity.ok(sectores);
+    public List<CatalogoDto.Rubro> rubros() {
+        return catalogo.rubros();
     }
 
     @PutMapping("/desperfecto/todos")
-    public ResponseEntity<List<Desperfecto>> obtenerDesperfectos(@RequestBody AutenticacionDTO autenticacion) {
-        List<Desperfecto> desperfectos = catalogoService.obtenerDesperfectos();
-        return ResponseEntity.ok(desperfectos);
+    public List<CatalogoDto.Desperfecto> desperfectos() {
+        return catalogo.desperfectos();
     }
 
     @PutMapping("/sitio/todos")
-    public ResponseEntity<List<Sitio>> obtenerSitios(@RequestBody AutenticacionDTO autenticacion) {
-        List<Sitio> sitios = catalogoService.obtenerSitios();
-        return ResponseEntity.ok(sitios);
+    public List<CatalogoDto.Sitio> sitios() {
+        return catalogo.sitios();
     }
 
-    @GetMapping("/sitio/particular/{idSitio}")
-    public ResponseEntity<Sitio> obtenerSitio(@PathVariable Integer idSitio) {
-        Sitio sitio = catalogoService.obtenerSitio(idSitio);
-        return ResponseEntity.ok(sitio);
+    @GetMapping("/sitio/particular/{id}")
+    public CatalogoDto.Sitio sitio(@PathVariable Integer id) {
+        return catalogo.sitio(id);
     }
 
     @PostMapping("/sitio/nuevo")
-    public ResponseEntity<Integer> crearSitio(@RequestBody AutenticacionSitioDTO request) {
-        Integer idSitio = catalogoService.crearSitio(request.getSitio());
-        return ResponseEntity.ok(idSitio);
+    @ResponseStatus(HttpStatus.CREATED)
+    public Integer nuevoSitio(@AuthenticationPrincipal Sesion sesion,
+            @Valid @RequestBody CatalogoDto.AltaSitio alta) {
+        return catalogo.crearSitio(sesion, alta.sitio());
     }
 }

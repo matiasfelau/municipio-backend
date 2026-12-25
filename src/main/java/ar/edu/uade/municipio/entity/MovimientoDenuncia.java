@@ -1,35 +1,23 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Entity;
 
 @Entity
-@Table(name = "movimientos_denuncia")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class MovimientoDenuncia {
+public class MovimientoDenuncia extends Movimiento {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_movimiento")
-    private Integer idMovimiento;
+    private Integer denunciaId;
 
-    @Column(name = "responsable", length = 200)
-    private String responsable;
+    protected MovimientoDenuncia() {
+    }
 
-    @Column(name = "causa", columnDefinition = "TEXT")
-    private String causa;
+    public MovimientoDenuncia(Integer denunciaId, String responsable, String causa, LocalDateTime fecha) {
+        super(responsable, causa, fecha);
+        this.denunciaId = denunciaId;
+    }
 
-    @Column(name = "fecha")
-    private String fecha;
-
-    @Column(name = "id_denuncia", nullable = false)
-    private Integer idDenuncia;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_denuncia", insertable = false, updatable = false)
-    private Denuncia denuncia;
+    public Integer getDenunciaId() {
+        return denunciaId;
+    }
 }

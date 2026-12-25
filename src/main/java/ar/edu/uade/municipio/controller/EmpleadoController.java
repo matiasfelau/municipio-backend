@@ -1,28 +1,40 @@
 package ar.edu.uade.municipio.controller;
 
-import ar.edu.uade.municipio.dto.TokenDTO;
-import ar.edu.uade.municipio.entity.Empleado;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import ar.edu.uade.municipio.dto.EmpleadoDto;
+import ar.edu.uade.municipio.dto.TokenDto;
+import ar.edu.uade.municipio.security.Publico;
+import ar.edu.uade.municipio.security.Sesion;
 import ar.edu.uade.municipio.service.EmpleadoService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/empleado")
 public class EmpleadoController {
 
-    @Autowired
-    private EmpleadoService empleadoService;
+    private final EmpleadoService empleados;
 
-    @PostMapping("/ingreso")
-    public ResponseEntity<TokenDTO> login(@RequestBody Empleado empleado) {
-        TokenDTO token = empleadoService.login(empleado);
-        return ResponseEntity.ok(token);
+    public EmpleadoController(EmpleadoService empleados) {
+        this.empleados = empleados;
     }
 
+    @Publico
+    @PostMapping("/ingreso")
+    public TokenDto ingreso(@Valid @RequestBody EmpleadoDto.Credencial credencial) {
+        return empleados.ingresar(credencial);
+    }
+
+    @PreAuthorize("hasRole('EMPLEADO')")
     @GetMapping("/perfil/{legajo}")
-    public ResponseEntity<Empleado> obtenerPerfil(@PathVariable Integer legajo) {
-        Empleado empleado = empleadoService.obtenerPerfil(legajo);
-        return ResponseEntity.ok(empleado);
+    public EmpleadoDto.Perfil perfil(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer legajo) {
+        return empleados.perfil(sesion, legajo);
     }
 }

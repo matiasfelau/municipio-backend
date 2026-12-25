@@ -1,34 +1,49 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 
 @Entity
-@Table(name = "empleados")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Empleado {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "legajo")
     private Integer legajo;
 
-    @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
-
-    @Column(name = "apellido", nullable = false, length = 100)
     private String apellido;
-
-    @Column(name = "documento", nullable = false, unique = true, length = 20)
     private String documento;
+    private String passwordHash;
 
-    @Column(name = "password", nullable = false)
-    private String password;
+    /** El sector del empleado es el rubro de los reclamos que atiende. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private Rubro rubro;
 
-    @Column(name = "sector", length = 100)
-    private String sector;
+    protected Empleado() {
+    }
+
+    public Integer getLegajo() {
+        return legajo;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public String getApellido() {
+        return apellido;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public Rubro getRubro() {
+        return rubro;
+    }
 }

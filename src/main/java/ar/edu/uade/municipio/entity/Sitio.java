@@ -1,55 +1,49 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
-import java.time.LocalTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 
 @Entity
-@Table(name = "sitios")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Sitio {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_sitio")
-    private Integer idSitio;
+    private Integer id;
 
-    @Column(name = "latitud", precision = 10, scale = 7)
     private BigDecimal latitud;
-
-    @Column(name = "longitud", precision = 10, scale = 7)
     private BigDecimal longitud;
-
-    @Column(name = "calle", length = 200)
-    private String calle;
-
-    @Column(name = "numero")
-    private Integer numero;
-
-    @Column(name = "entre_calle_a", length = 200)
-    private String entreCalleA;
-
-    @Column(name = "entre_calle_b", length = 200)
-    private String entreCalleB;
-
-    @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
 
-    @Column(name = "a_cargo_de", length = 200)
-    private String aCargoDe;
+    protected Sitio() {
+    }
 
-    @Column(name = "apertura")
-    private LocalTime apertura;
+    public Sitio(BigDecimal latitud, BigDecimal longitud, String descripcion) {
+        this.latitud = latitud;
+        this.longitud = longitud;
+        this.descripcion = descripcion;
+    }
 
-    @Column(name = "cierre")
-    private LocalTime cierre;
+    public Integer getId() {
+        return id;
+    }
 
-    @Column(name = "comentarios", columnDefinition = "TEXT")
-    private String comentarios;
+    public BigDecimal getLatitud() {
+        return latitud;
+    }
+
+    public BigDecimal getLongitud() {
+        return longitud;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void describir(String descripcion) {
+        this.descripcion = descripcion;
+    }
 }

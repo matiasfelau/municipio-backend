@@ -1,46 +1,87 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 
 @Entity
-@Table(name = "reclamos")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Reclamo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_reclamo")
-    private Integer idReclamo;
+    private Integer id;
 
-    @Column(name = "descripcion", nullable = false, columnDefinition = "TEXT")
     private String descripcion;
-
-    @Column(name = "estado", nullable = false, length = 50)
     private String estado;
 
-    @Column(name = "documento", nullable = false, length = 20)
+    /** Documento de quien lo creó, sea vecino o empleado. */
     private String documento;
 
-    @Column(name = "id_sitio")
-    private Integer idSitio;
+    private boolean creadoPorVecino;
+    private Integer sitioId;
 
-    @Column(name = "id_desperfecto", nullable = false)
-    private Integer idDesperfecto;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "documento", referencedColumnName = "documento", insertable = false, updatable = false)
-    private Vecino vecino;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_sitio", insertable = false, updatable = false)
-    private Sitio sitio;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_desperfecto", insertable = false, updatable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Desperfecto desperfecto;
+
+    @ElementCollection
+    @CollectionTable(name = "reclamo_archivo", joinColumns = @JoinColumn(name = "reclamo_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "nombre")
+    private List<String> archivos = new ArrayList<>();
+
+    protected Reclamo() {
+    }
+
+    public Reclamo(String descripcion, String estado, String documento, boolean creadoPorVecino, Integer sitioId,
+            Desperfecto desperfecto) {
+        this.descripcion = descripcion;
+        this.estado = estado;
+        this.documento = documento;
+        this.creadoPorVecino = creadoPorVecino;
+        this.sitioId = sitioId;
+        this.desperfecto = desperfecto;
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public boolean isCreadoPorVecino() {
+        return creadoPorVecino;
+    }
+
+    public Integer getSitioId() {
+        return sitioId;
+    }
+
+    public Desperfecto getDesperfecto() {
+        return desperfecto;
+    }
+
+    public List<String> getArchivos() {
+        return archivos;
+    }
 }

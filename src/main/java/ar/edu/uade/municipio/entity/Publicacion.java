@@ -1,31 +1,75 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 
 @Entity
-@Table(name = "publicaciones")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Publicacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
     private Integer id;
 
-    @Column(name = "titulo", nullable = false, length = 300)
+    /** El autor de una publicación es un comercio. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private Comercio comercio;
+
     private String titulo;
-
-    @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
+    private LocalDateTime fecha;
 
-    @Column(name = "autor", nullable = false, length = 200)
-    private String autor;
+    @ElementCollection
+    @CollectionTable(name = "publicacion_archivo", joinColumns = @JoinColumn(name = "publicacion_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "nombre")
+    private List<String> archivos = new ArrayList<>();
 
-    @Column(name = "fecha", length = 50)
-    private String fecha;
+    protected Publicacion() {
+    }
+
+    public Publicacion(Comercio comercio, String titulo, String descripcion, LocalDateTime fecha,
+            List<String> archivos) {
+        this.comercio = comercio;
+        this.titulo = titulo;
+        this.descripcion = descripcion;
+        this.fecha = fecha;
+        this.archivos.addAll(archivos);
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public Comercio getComercio() {
+        return comercio;
+    }
+
+    public String getTitulo() {
+        return titulo;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public LocalDateTime getFecha() {
+        return fecha;
+    }
+
+    public List<String> getArchivos() {
+        return archivos;
+    }
 }

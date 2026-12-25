@@ -1,0 +1,51 @@
+name: municipio
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: municipio
+      POSTGRES_USER: municipio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta en .env (ver .env.example)}
+    volumes:
+      - base:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "municipio", "-d", "municipio"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/municipio
+      SPRING_DATASOURCE_USERNAME: municipio
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?falta en .env (ver .env.example)}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+      JWT_SECRET: ${JWT_SECRET:?falta en .env (ver .env.example)}
+      ARCHIVOS_DIR: /app/archivos
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - archivos:/app/archivos
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+volumes:
+  base:
+  archivos:

@@ -1,30 +1,58 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 
+/** Persona del padrón. Tiene cuenta recién cuando tiene contraseña. */
 @Entity
-@Table(name = "vecinos")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Vecino {
 
     @Id
-    @Column(name = "documento", nullable = false, length = 20)
     private String documento;
 
-    @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
-
-    @Column(name = "apellido", nullable = false, length = 100)
     private String apellido;
-
-    @Column(name = "email", nullable = false, unique = true, length = 150)
     private String email;
+    private String passwordHash;
+    private boolean primerIngresoPendiente;
 
-    @Column(name = "password", nullable = false)
-    private String password;
+    protected Vecino() {
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public String getApellido() {
+        return apellido;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public boolean isPrimerIngresoPendiente() {
+        return primerIngresoPendiente;
+    }
+
+    public void asignarPasswordGenerada(String email, String passwordHash) {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.primerIngresoPendiente = true;
+    }
+
+    public void confirmarPrimerIngreso(String passwordHashNuevo) {
+        if (passwordHashNuevo != null) {
+            this.passwordHash = passwordHashNuevo;
+        }
+        this.primerIngresoPendiente = false;
+    }
 }

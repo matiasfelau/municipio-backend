@@ -1,83 +1,78 @@
 package ar.edu.uade.municipio.controller;
 
-import ar.edu.uade.municipio.dto.AutenticacionDTO;
-import ar.edu.uade.municipio.dto.AutenticacionFiltroDTO;
-import ar.edu.uade.municipio.dto.AutenticacionReclamoDTO;
-import ar.edu.uade.municipio.entity.MovimientoReclamo;
-import ar.edu.uade.municipio.entity.Reclamo;
-import ar.edu.uade.municipio.service.ImagenService;
-import ar.edu.uade.municipio.service.ReclamoService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
+import ar.edu.uade.municipio.dto.MovimientoDto;
+import ar.edu.uade.municipio.dto.ReclamoDto;
+import ar.edu.uade.municipio.security.Sesion;
+import ar.edu.uade.municipio.service.ReclamoService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/reclamo")
 public class ReclamoController {
 
-    @Autowired
-    private ReclamoService reclamoService;
+    private final ReclamoService reclamos;
 
-    @Autowired
-    private ImagenService imagenService;
-
-    @PutMapping("/todos/{pagina}")
-    public ResponseEntity<List<Reclamo>> obtenerReclamos(
-            @PathVariable int pagina, 
-            @RequestBody AutenticacionFiltroDTO request) {
-        
-        String tipoFiltro = request.getFiltro() != null ? request.getFiltro().getTipo() : null;
-        String datoFiltro = request.getFiltro() != null ? request.getFiltro().getDato() : null;
-        
-        List<Reclamo> reclamos = reclamoService.obtenerReclamos(pagina, tipoFiltro, datoFiltro);
-        return ResponseEntity.ok(reclamos);
+    public ReclamoController(ReclamoService reclamos) {
+        this.reclamos = reclamos;
     }
 
-    @PutMapping("/particular/{id}")
-    public ResponseEntity<Reclamo> obtenerReclamo(
-            @PathVariable int id,
-            @RequestBody AutenticacionDTO autenticacion) {
-        
-        Reclamo reclamo = reclamoService.obtenerReclamo(id);
-        return ResponseEntity.ok(reclamo);
+    @PutMapping("/todos/{pagina}")
+    public List<ReclamoDto.Respuesta> todos(@AuthenticationPrincipal Sesion sesion, @PathVariable int pagina,
+            @RequestBody ReclamoDto.Busqueda busqueda) {
+        return reclamos.listar(sesion, busqueda.filtro(), pagina);
     }
 
     @PutMapping("/cantidadPaginas")
-    public ResponseEntity<Integer> obtenerCantidadPaginas(@RequestBody AutenticacionFiltroDTO request) {
-        String tipoFiltro = request.getFiltro() != null ? request.getFiltro().getTipo() : null;
-        String datoFiltro = request.getFiltro() != null ? request.getFiltro().getDato() : null;
-        
-        Integer paginas = reclamoService.obtenerCantidadPaginas(tipoFiltro, datoFiltro);
-        return ResponseEntity.ok(paginas);
+    public int cantidadPaginas(@AuthenticationPrincipal Sesion sesion, @RequestBody ReclamoDto.Busqueda busqueda) {
+        return reclamos.paginas(sesion, busqueda.filtro());
+    }
+
+    @PutMapping("/particular/{id}")
+    public ReclamoDto.Respuesta particular(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return reclamos.buscar(sesion, id);
     }
 
     @PostMapping("/nuevo")
-    public ResponseEntity<Reclamo> crearReclamo(@RequestBody AutenticacionReclamoDTO request) {
-        Reclamo reclamo = reclamoService.crearReclamo(request.getReclamo());
-        return ResponseEntity.ok(reclamo);
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReclamoDto.Respuesta nuevo(@AuthenticationPrincipal Sesion sesion,
+            @Valid @RequestBody ReclamoDto.Alta alta) {
+        return reclamos.crear(sesion, alta.reclamo());
     }
 
-    @PostMapping("/subirImagenes/{idReclamo}")
-    public ResponseEntity<Void> subirImagenes(
-            @PathVariable Integer idReclamo,
-            @RequestParam("image") List<MultipartFile> images) {
-        
-        imagenService.subirImagenes("RECLAMO", idReclamo, images);
-        return ResponseEntity.ok().build();
+    @PostMapping("/subirImagenes/{id}")
+    public void subirImagenes(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id,
+            @RequestPart("images") List<MultipartFile> images) throws IOException {
+        List<byte[]> contenidos = new ArrayList<>();
+        for (MultipartFile imagen : images) {
+            contenidos.add(imagen.getBytes());
+        }
+        reclamos.adjuntar(sesion, id, contenidos);
     }
 
-    @GetMapping("/fotos/{idReclamo}")
-    public ResponseEntity<List<String>> obtenerFotos(@PathVariable Integer idReclamo) {
-        List<String> fotos = imagenService.obtenerImagenes("RECLAMO", idReclamo);
-        return ResponseEntity.ok(fotos);
+    @GetMapping("/fotos/{id}")
+    public List<String> fotos(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return reclamos.fotos(sesion, id);
     }
 
-    @GetMapping("/movimientos/{idReclamo}")
-    public ResponseEntity<List<MovimientoReclamo>> obtenerMovimientos(@PathVariable Integer idReclamo) {
-        List<MovimientoReclamo> movimientos = reclamoService.obtenerMovimientos(idReclamo);
-        return ResponseEntity.ok(movimientos);
+    @GetMapping("/movimientos/{id}")
+    public List<MovimientoDto> movimientos(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return reclamos.movimientos(sesion, id);
     }
 }

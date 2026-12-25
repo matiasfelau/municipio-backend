@@ -1,12 +1,15 @@
 package ar.edu.uade.municipio.repository;
 
-import ar.edu.uade.municipio.entity.Publicacion;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-@Repository
+import ar.edu.uade.municipio.entity.Publicacion;
+
 public interface PublicacionRepository extends JpaRepository<Publicacion, Integer> {
-    Page<Publicacion> findAll(Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = "comercio")
+    Page<Publicacion> findAll(Pageable pagina);
 }

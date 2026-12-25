@@ -1,83 +1,74 @@
 package ar.edu.uade.municipio.controller;
 
-import ar.edu.uade.municipio.dto.*;
-import ar.edu.uade.municipio.entity.Denuncia;
-import ar.edu.uade.municipio.entity.MovimientoDenuncia;
-import ar.edu.uade.municipio.service.DenunciaService;
-import ar.edu.uade.municipio.service.ImagenService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import ar.edu.uade.municipio.dto.DenunciaDto;
+import ar.edu.uade.municipio.dto.MovimientoDto;
+import ar.edu.uade.municipio.security.Sesion;
+import ar.edu.uade.municipio.service.DenunciaService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/denuncia")
+@PreAuthorize("hasRole('VECINO')")
 public class DenunciaController {
 
-    @Autowired
-    private DenunciaService denunciaService;
+    private final DenunciaService denuncias;
 
-    @Autowired
-    private ImagenService imagenService;
-
-    @PutMapping("/todos/{pagina}")
-    public ResponseEntity<List<Denuncia>> obtenerDenuncias(
-            @PathVariable int pagina,
-            @RequestBody AutenticacionDenunciaDTO request) {
-        
-        List<Denuncia> denuncias = denunciaService.obtenerDenuncias(pagina, request.getDocumento());
-        return ResponseEntity.ok(denuncias);
+    public DenunciaController(DenunciaService denuncias) {
+        this.denuncias = denuncias;
     }
 
-    @PutMapping("/particular/{id}")
-    public ResponseEntity<Denuncia> obtenerDenuncia(
-            @PathVariable int id,
-            @RequestBody AutenticacionDTO autenticacion) {
-        
-        Denuncia denuncia = denunciaService.obtenerDenuncia(id);
-        return ResponseEntity.ok(denuncia);
+    @PutMapping("/todos/{pagina}")
+    public List<DenunciaDto.Respuesta> todos(@AuthenticationPrincipal Sesion sesion, @PathVariable int pagina,
+            @RequestBody DenunciaDto.Busqueda busqueda) {
+        return denuncias.listar(sesion, busqueda.documento(), pagina);
     }
 
     @PutMapping("/cantidadPaginas")
-    public ResponseEntity<Integer> obtenerCantidadPaginas(@RequestBody AutenticacionDTO autenticacion) {
-        Integer paginas = denunciaService.obtenerCantidadPaginas();
-        return ResponseEntity.ok(paginas);
+    public int cantidadPaginas(@AuthenticationPrincipal Sesion sesion) {
+        return denuncias.paginas(sesion);
+    }
+
+    @PutMapping("/particular/{id}")
+    public DenunciaDto.Respuesta particular(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return denuncias.buscar(sesion, id);
     }
 
     @PostMapping("/nueva-denuncia-vecino")
-    public ResponseEntity<Denuncia> crearDenunciaVecino(@RequestBody AutenticacionDenunciaVecinoDTO request) {
-        Denuncia denuncia = denunciaService.crearDenunciaVecino(
-            request.getDenuncia().getDenuncia(),
-            request.getDenuncia().getVecinoDenunciado()
-        );
-        return ResponseEntity.ok(denuncia);
+    public DenunciaDto.Respuesta nuevaContraVecino(@AuthenticationPrincipal Sesion sesion,
+            @Valid @RequestBody DenunciaDto.AltaContraVecino alta) {
+        return denuncias.denunciarVecino(sesion, alta.denuncia());
     }
 
     @PostMapping("/nueva-denuncia-comercio")
-    public ResponseEntity<Denuncia> crearDenunciaComercio(@RequestBody AutenticacionDenunciaComercioDTO request) {
-        Denuncia denuncia = denunciaService.crearDenunciaComercio(
-            request.getContainerDenunciaComercio().getDenuncia(),
-            request.getContainerDenunciaComercio().getComercioDenunciado()
-        );
-        return ResponseEntity.ok(denuncia);
+    public DenunciaDto.Respuesta nuevaContraComercio(@AuthenticationPrincipal Sesion sesion,
+            @Valid @RequestBody DenunciaDto.AltaContraComercio alta) {
+        return denuncias.denunciarComercio(sesion, alta.containerDenunciaComercio());
     }
 
     @GetMapping("/denunciado/{id}")
-    public ResponseEntity<DenunciadoDTO> obtenerDenunciado(@PathVariable int id) {
-        DenunciadoDTO denunciado = denunciaService.obtenerDenunciado(id);
-        return ResponseEntity.ok(denunciado);
+    public DenunciaDto.Denunciado denunciado(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return denuncias.denunciado(sesion, id);
     }
 
-    @GetMapping("/fotos/{idDenuncia}")
-    public ResponseEntity<List<String>> obtenerFotos(@PathVariable Integer idDenuncia) {
-        List<String> fotos = imagenService.obtenerImagenes("DENUNCIA", idDenuncia);
-        return ResponseEntity.ok(fotos);
+    @GetMapping("/fotos/{id}")
+    public List<String> fotos(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return denuncias.fotos(sesion, id);
     }
 
-    @GetMapping("/movimientos/{idDenuncia}")
-    public ResponseEntity<List<MovimientoDenuncia>> obtenerMovimientos(@PathVariable Integer idDenuncia) {
-        List<MovimientoDenuncia> movimientos = denunciaService.obtenerMovimientos(idDenuncia);
-        return ResponseEntity.ok(movimientos);
+    @GetMapping("/movimientos/{id}")
+    public List<MovimientoDto> movimientos(@AuthenticationPrincipal Sesion sesion, @PathVariable Integer id) {
+        return denuncias.movimientos(sesion, id);
     }
 }

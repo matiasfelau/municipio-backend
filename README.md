@@ -1,218 +1,104 @@
-# Municipio Backend - API REST
+# Mi Municipio — backend
 
-Backend desarrollado en Spring Boot para la aplicación móvil municipal Android.
+> **In English:** REST API behind *Mi Municipio*, an Android app where residents report problems in public spaces, file complaints and browse local businesses and services, and municipal employees follow the reports of their department. Spring Boot 4 on PostgreSQL with JWT authentication. The original 2024 backend was lost; this one was rebuilt with AI in December 2026 from what the app expects of each endpoint, so it may differ from the original in anything the app does not show. `docker compose up` starts it with demo data.
 
-## Tecnologías Utilizadas
+Es el servidor de **Mi Municipio**, una app Android para que los vecinos avisen de problemas en la vía pública (reclamos), denuncien a otros vecinos o a comercios y conozcan comercios, profesionales y publicaciones de la zona. Los empleados municipales ven los reclamos de su sector y también se puede entrar como invitado.
 
-- **Java 17**
-- **Spring Boot 3.2.0**
-- **Spring Data JPA**
-- **Spring Security + JWT**
-- **H2 Database** (desarrollo)
-- **PostgreSQL** (producción)
-- **Maven**
-- **Lombok**
+| Repositorio | Contenido |
+| --- | --- |
+| [municipio-frontend](https://github.com/matiasfelau/municipio-frontend) | La app Android |
+| [municipio-backend](https://github.com/matiasfelau/municipio-backend) | Este servidor |
 
-## Estructura del Proyecto
+> El backend original de 2024 se perdió. Esta versión fue reconstruida con IA en diciembre de 2026 a partir de lo que la app espera de cada endpoint, así que puede diferir del original en lo que la app no muestra.
 
-```
-src/main/java/ar/edu/uade/municipio/
-├── controller/          # Controladores REST
-├── service/            # Lógica de negocio
-├── repository/         # Repositorios JPA
-├── entity/             # Entidades JPA
-├── dto/                # Data Transfer Objects
-├── security/           # Configuración de seguridad y JWT
-├── exception/          # Manejo global de excepciones
-└── MunicipioBackendApplication.java
+## Arquitectura
+
+```mermaid
+flowchart LR
+    app[App Android] -- "HTTP y JSON" --> controller
+    subgraph backend["Backend (Spring Boot)"]
+        controller --> service --> repository
+    end
+    repository --> db[(PostgreSQL)]
+    service --> archivos[/Adjuntos en disco/]
+    service -- SMTP --> correo[Mailpit]
 ```
 
-## Endpoints Principales
+- Java 17, Spring Boot 4, Spring Security (JWT propio, contraseñas con BCrypt).
+- PostgreSQL con migraciones de Flyway.
+- Los errores salen como `application/problem+json`.
 
-### Autenticación
+## Cómo levantarlo
 
-#### Vecino
-- `POST /vecino/registro` - Registrar nuevo vecino
-- `POST /vecino/ingreso` - Login vecino (retorna JWT)
-- `GET /vecino/confirmar-primer-ingreso/{documento}` - Verificar primer ingreso
-- `PUT /vecino/primer-ingreso` - Modificar password
-- `PUT /vecino/recuperacion` - Recuperar password
-- `GET /vecino/perfil/{documento}` - Obtener perfil
-
-#### Empleado
-- `POST /empleado/ingreso` - Login empleado (retorna JWT)
-- `GET /empleado/perfil/{legajo}` - Obtener perfil
-
-### Reclamos
-- `PUT /reclamo/todos/{pagina}` - Listar reclamos con filtros
-- `PUT /reclamo/particular/{id}` - Obtener reclamo específico
-- `PUT /reclamo/cantidadPaginas` - Total de páginas
-- `POST /reclamo/nuevo` - Crear reclamo
-- `POST /reclamo/subirImagenes/{idReclamo}` - Subir imágenes
-- `GET /reclamo/fotos/{idReclamo}` - Obtener fotos
-- `GET /reclamo/movimientos/{idReclamo}` - Historial de movimientos
-
-### Denuncias
-- `PUT /denuncia/todos/{pagina}` - Listar denuncias
-- `PUT /denuncia/particular/{id}` - Obtener denuncia específica
-- `PUT /denuncia/cantidadPaginas` - Total de páginas
-- `POST /denuncia/nueva-denuncia-vecino` - Denunciar vecino
-- `POST /denuncia/nueva-denuncia-comercio` - Denunciar comercio
-- `GET /denuncia/denunciado/{id}` - Datos del denunciado
-- `GET /denuncia/fotos/{idDenuncia}` - Obtener fotos
-- `GET /denuncia/movimientos/{idDenuncia}` - Historial
-
-### Comercios
-- `PUT /comercio/todos/{pagina}` - Listar comercios
-- `PUT /comercio/particular/{id}` - Obtener comercio específico
-- `PUT /comercio/cantidadPaginas` - Total de páginas
-- `POST /comercio/nuevo` - Crear comercio
-- `GET /comercio/fotos/{idComercio}` - Obtener fotos
-- `PUT /comercio/propios/{documentoVecino}` - Comercios del vecino
-
-### Profesionales
-- `PUT /profesionales/todos/{pagina}` - Listar profesionales
-- `PUT /profesionales/cantidad-paginas` - Total de páginas
-- `POST /profesionales/nuevo` - Crear profesional
-
-### Publicaciones
-- `PUT /publicaciones/{pagina}` - Listar publicaciones
-- `PUT /publicaciones/cantidadPaginas` - Total de páginas
-- `POST /publicaciones/nuevaPublicacion` - Crear publicación
-
-### Catálogos
-- `PUT /rubro/todos` - Listar sectores/rubros
-- `PUT /desperfecto/todos` - Listar desperfectos
-- `PUT /sitio/todos` - Listar sitios
-- `GET /sitio/particular/{idSitio}` - Obtener sitio específico
-- `POST /sitio/nuevo` - Crear sitio
-
-## Configuración
-
-### Base de Datos
-
-Por defecto usa H2 en memoria. Para cambiar a PostgreSQL:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/municipio
-spring.datasource.username=tu_usuario
-spring.datasource.password=tu_password
-spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
-```
-
-### JWT
-
-La clave secreta y tiempo de expiración se configuran en `application.properties`:
-
-```properties
-jwt.secret=5367566B59703373367639792F423F4528482B4D6251655468576D5A71347437
-jwt.expiration=86400000
-```
-
-### Archivos
-
-Directorio de upload:
-
-```properties
-file.upload-dir=./uploads
-spring.servlet.multipart.max-file-size=10MB
-spring.servlet.multipart.max-request-size=50MB
-```
-
-## Ejecución
-
-### Con Maven
+Hace falta Docker.
 
 ```bash
-mvn clean install
-mvn spring-boot:run
+cp .env.example .env    # completar JWT_SECRET (32 caracteres o más) y POSTGRES_PASSWORD
+docker compose up --build --wait
 ```
 
-### Jar ejecutable
+- API: <http://localhost:8080>. La app, en el emulador de Android, llega a ese mismo puerto como `10.0.2.2:8080`.
+- Correos que manda el backend (las contraseñas generadas): <http://localhost:8025>.
+
+Los puertos se publican solo en `127.0.0.1`. `docker compose down` detiene todo y `docker compose down -v` además borra la base y los adjuntos.
+
+### Usuarios de demostración
+
+El compose carga datos ficticios ambientados en Palma de Mallorca. La contraseña de las tres cuentas es `demo1234`.
+
+| Quién | Cómo ingresa en la app |
+| --- | --- |
+| Vecina con cuenta | DNI `30111222` |
+| Empleado de Alumbrado público | Legajo `1001` |
+| Empleado de Calles y veredas | Legajo `1002` |
+
+Para probar el registro hay personas en el padrón sin cuenta: DNI `32333444`, DNI `33444555` o pasaporte `AAA123456`. La contraseña llega a Mailpit.
+
+## API
+
+`P`: pública. Las demás requieren el token que devuelve el ingreso, en la cabecera `Authorization: Bearer` o, donde la app lo manda así, en el cuerpo (`autenticacion.token`).
+
+| Recurso | Endpoints |
+| --- | --- |
+| Vecinos | `POST /vecino/registro` P · `POST /vecino/ingreso` P · `PUT /vecino/recuperacion` P · `GET /vecino/confirmar-primer-ingreso/{documento}` · `PUT /vecino/primer-ingreso` · `GET /vecino/perfil/{documento}` |
+| Empleados | `POST /empleado/ingreso` P · `GET /empleado/perfil/{legajo}` |
+| Reclamos | `PUT /reclamo/todos/{pagina}` · `PUT /reclamo/cantidadPaginas` · `PUT /reclamo/particular/{id}` · `POST /reclamo/nuevo` · `POST /reclamo/subirImagenes/{id}` · `GET /reclamo/fotos/{id}` · `GET /reclamo/movimientos/{id}` |
+| Denuncias | `PUT /denuncia/todos/{pagina}` · `PUT /denuncia/cantidadPaginas` · `PUT /denuncia/particular/{id}` · `POST /denuncia/nueva-denuncia-vecino` · `POST /denuncia/nueva-denuncia-comercio` · `GET /denuncia/denunciado/{id}` · `GET /denuncia/fotos/{id}` · `GET /denuncia/movimientos/{id}` |
+| Comercios | `PUT /comercio/todos/{pagina}` · `PUT /comercio/cantidadPaginas` · `PUT /comercio/particular/{id}` · `PUT /comercio/propios/{documento}` · `POST /comercio/nuevo` · `GET /comercio/fotos/{id}` |
+| Profesionales | `PUT /profesionales/todos/{pagina}` P · `PUT /profesionales/cantidad-paginas` P · `POST /profesionales/nuevo` |
+| Publicaciones | `PUT /publicaciones/{pagina}` P · `PUT /publicaciones/cantidadPaginas` P · `POST /publicaciones/nuevaPublicacion` |
+| Catálogos | `PUT /rubro/todos` · `PUT /desperfecto/todos` · `PUT /sitio/todos` · `GET /sitio/particular/{id}` · `POST /sitio/nuevo` |
+| Otros | `POST /notificacion/token` P · `GET /archivos/{nombre}` P · `GET /actuator/health` P |
+
+Varias consultas usan `PUT` porque así las hace la app. Las listas vienen de a 10, desde la página 1 y con lo más nuevo primero.
+
+Reglas principales:
+
+- Solo puede registrarse quien figura en el padrón.
+- Un empleado ve únicamente los reclamos de su sector y no accede a las denuncias.
+- Cada vecino ve solo sus denuncias, y publica solo en nombre de sus comercios.
+- Los adjuntos pueden ser JPG, PNG, GIF o PDF, de hasta 10 MB cada uno y 50 MB por pedido. En las denuncias se admite cualquier otro archivo, que solo se puede descargar.
+
+## Pruebas
+
+Hacen falta Java 17 o superior y Docker (las pruebas levantan un PostgreSQL con Testcontainers).
 
 ```bash
-mvn clean package
-java -jar target/municipio-backend-1.0.0.jar
+./mvnw verify
 ```
 
-La aplicación estará disponible en `http://localhost:8080`
-
-## Seguridad
-
-### Autenticación JWT
-
-Todos los endpoints (excepto login, registro y publicaciones públicas) requieren token JWT:
-
-```
-Authorization: Bearer <token>
-```
-
-### Flujo de autenticación
-
-1. Login con credenciales → retorna JWT
-2. Incluir JWT en header `Authorization` para requests subsiguientes
-3. Token válido por 24 horas (configurable)
-
-## H2 Console
-
-Acceso a la consola de H2 (solo desarrollo):
-
-```
-URL: http://localhost:8080/h2-console
-JDBC URL: jdbc:h2:mem:municipiodb
-Usuario: sa
-Password: (vacío)
-```
-
-## Modelo de Datos
-
-### Entidades Principales
-
-- **Vecino**: Usuarios del sistema
-- **Empleado**: Personal municipal
-- **Comercio**: Locales comerciales
-- **Profesional**: Profesionales registrados
-- **Reclamo**: Reclamos de vecinos
-- **Denuncia**: Denuncias
-- **Publicacion**: Noticias/comunicados
-- **Sitio**: Ubicaciones geográficas
-- **Sector**: Categorías/rubros
-- **Desperfecto**: Tipos de desperfectos
-- **Imagen**: Almacenamiento de imágenes
-
-## Desarrollo
-
-### Principios aplicados
-
-- **Bajo acoplamiento, alta cohesión**
-- **Separación de responsabilidades** (Controller → Service → Repository)
-- **DRY** (Don't Repeat Yourself)
-- **KISS** (Keep It Simple, Stupid)
-- **RESTful API** design
-
-### Estructura de capas
-
-1. **Controller**: Recibe requests HTTP, valida, delega a servicios
-2. **Service**: Lógica de negocio, transacciones
-3. **Repository**: Acceso a datos (JPA)
-4. **Entity**: Modelo de dominio
-5. **DTO**: Transferencia de datos
-
-## Testing
+Además hay una prueba de humo que recorre el compose recién creado:
 
 ```bash
-mvn test
+docker compose down -v && docker compose up --build --wait && ./scripts/humo.sh
 ```
 
-## Notas
+## Limitaciones
 
-- Passwords hasheados con BCrypt
-- Paginación: 10 items por página
-- CORS habilitado para todos los orígenes
-- Logging habilitado en nivel DEBUG para desarrollo
-
----
-
-**Autor**: Backend generado automáticamente  
-**Versión**: 1.0.0  
-**Fecha**: Diciembre 2025
+- No hay notificaciones push: haría falta una cuenta de servicio de Firebase. El backend acepta el token del dispositivo y no lo guarda.
+- No hay pantalla ni endpoint para cambiar el estado de un reclamo o una denuncia, ni para administrar el padrón, los empleados o los catálogos.
+- Las URL de los adjuntos son públicas, aunque no se pueden adivinar.
+- La app abre los PDF con el visor de Google, así que solo se ven si el servidor es accesible desde internet.
+- No hay límite de intentos de ingreso ni largo mínimo de contraseña.
+- Cambiar la contraseña no invalida los tokens ya emitidos, que vencen a las 24 horas.
+- Está pensado para correr en local: sin HTTPS y con un servidor de correo de prueba.

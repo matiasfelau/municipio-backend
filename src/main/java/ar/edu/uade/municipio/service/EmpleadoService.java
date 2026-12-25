@@ -1,39 +1,53 @@
 package ar.edu.uade.municipio.service;
 
-import ar.edu.uade.municipio.dto.TokenDTO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import ar.edu.uade.municipio.dto.EmpleadoDto;
+import ar.edu.uade.municipio.dto.TokenDto;
 import ar.edu.uade.municipio.entity.Empleado;
 import ar.edu.uade.municipio.repository.EmpleadoRepository;
-import ar.edu.uade.municipio.security.JwtTokenUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
+import ar.edu.uade.municipio.security.Rol;
+import ar.edu.uade.municipio.security.Sesion;
+import ar.edu.uade.municipio.security.Tokens;
 
 @Service
 public class EmpleadoService {
 
-    @Autowired
-    private EmpleadoRepository empleadoRepository;
+    private static final Logger log = LoggerFactory.getLogger(EmpleadoService.class);
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final EmpleadoRepository empleados;
+    private final Passwords passwords;
+    private final Tokens tokens;
 
-    @Autowired
-    private JwtTokenUtil jwtTokenUtil;
-
-    public TokenDTO login(Empleado empleado) {
-        Empleado empleadoDb = empleadoRepository.findByDocumento(empleado.getDocumento())
-            .orElseThrow(() -> new RuntimeException("Empleado no encontrado"));
-
-        if (!passwordEncoder.matches(empleado.getPassword(), empleadoDb.getPassword())) {
-            throw new RuntimeException("Credenciales inválidas");
-        }
-
-        String token = jwtTokenUtil.generateToken(String.valueOf(empleadoDb.getLegajo()), "EMPLEADO");
-        return new TokenDTO(token);
+    public EmpleadoService(EmpleadoRepository empleados, Passwords passwords, Tokens tokens) {
+        this.empleados = empleados;
+        this.passwords = passwords;
+        this.tokens = tokens;
     }
 
-    public Empleado obtenerPerfil(Integer legajo) {
-        return empleadoRepository.findByLegajo(legajo)
-            .orElseThrow(() -> new RuntimeException("Empleado no encontrado"));
+    @Transactional(readOnly = true)
+    public TokenDto ingresar(EmpleadoDto.Credencial credencial) {
+        Empleado empleado = empleados.findById(credencial.legajo()).orElse(null);
+        if (!passwords.coincide(credencial.password(), empleado == null ? null : empleado.getPasswordHash())) {
+            log.atWarn().addKeyValue("legajo", credencial.legajo()).log("ingreso.fallido");
+            throw Errores.invalido("Legajo o contraseña incorrectos");
+        }
+        log.atInfo().addKeyValue("legajo", empleado.getLegajo()).log("ingreso.correcto");
+        return new TokenDto(tokens.emitir(new Sesion(Rol.EMPLEADO, String.valueOf(empleado.getLegajo()),
+                empleado.getDocumento(), empleado.getRubro().getId())));
+    }
+
+    @Transactional(readOnly = true)
+    public EmpleadoDto.Perfil perfil(Sesion sesion, Integer legajo) {
+        if (!sesion.sujeto().equals(String.valueOf(legajo))) {
+            throw new AccessDeniedException("El legajo no es el de la sesión");
+        }
+        Empleado empleado = empleados.findById(legajo).orElseThrow(Errores::noExiste);
+        return new EmpleadoDto.Perfil(empleado.getLegajo(), empleado.getNombre(), empleado.getApellido(),
+                empleado.getDocumento(), empleado.getRubro().getDescripcion());
     }
 }

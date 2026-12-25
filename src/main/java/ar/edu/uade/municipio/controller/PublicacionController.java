@@ -1,40 +1,51 @@
 package ar.edu.uade.municipio.controller;
 
-import ar.edu.uade.municipio.dto.AutenticacionDTO;
-import ar.edu.uade.municipio.dto.AutenticacionPublicacionDTO;
-import ar.edu.uade.municipio.entity.Publicacion;
-import ar.edu.uade.municipio.service.PublicacionService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import ar.edu.uade.municipio.dto.PublicacionDto;
+import ar.edu.uade.municipio.security.Publico;
+import ar.edu.uade.municipio.security.Sesion;
+import ar.edu.uade.municipio.service.PublicacionService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/publicaciones")
 public class PublicacionController {
 
-    @Autowired
-    private PublicacionService publicacionService;
+    private final PublicacionService publicaciones;
 
+    public PublicacionController(PublicacionService publicaciones) {
+        this.publicaciones = publicaciones;
+    }
+
+    @Publico
     @PutMapping("/{pagina}")
-    public ResponseEntity<List<Publicacion>> obtenerPublicaciones(
-            @PathVariable int pagina,
-            @RequestBody AutenticacionDTO autenticacion) {
-        
-        List<Publicacion> publicaciones = publicacionService.obtenerPublicaciones(pagina);
-        return ResponseEntity.ok(publicaciones);
+    public List<PublicacionDto.Respuesta> todas(@PathVariable int pagina) {
+        return publicaciones.listar(pagina);
     }
 
+    @Publico
     @PutMapping("/cantidadPaginas")
-    public ResponseEntity<Integer> obtenerCantidadPaginas(@RequestBody AutenticacionDTO autenticacion) {
-        Integer paginas = publicacionService.obtenerCantidadPaginas();
-        return ResponseEntity.ok(paginas);
+    public int cantidadPaginas() {
+        return publicaciones.paginas();
     }
 
+    @PreAuthorize("hasRole('VECINO')")
     @PostMapping("/nuevaPublicacion")
-    public ResponseEntity<Publicacion> crearPublicacion(@RequestBody AutenticacionPublicacionDTO request) {
-        Publicacion publicacion = publicacionService.crearPublicacion(request.getPublicacion());
-        return ResponseEntity.ok(publicacion);
+    @ResponseStatus(HttpStatus.CREATED)
+    public PublicacionDto.Respuesta nueva(@AuthenticationPrincipal Sesion sesion,
+            @Valid @RequestBody PublicacionDto.Alta alta) {
+        return publicaciones.crear(sesion, alta.publicacion());
     }
 }

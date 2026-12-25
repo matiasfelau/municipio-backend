@@ -1,52 +1,101 @@
 package ar.edu.uade.municipio.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 
 @Entity
-@Table(name = "comercios")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Comercio {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_comercio")
-    private Integer idComercio;
+    private Integer id;
 
-    @Column(name = "nombre", nullable = false, length = 200)
-    private String nombre;
-
-    @Column(name = "documento", nullable = false, length = 20)
     private String documento;
-
-    @Column(name = "direccion", length = 300)
+    private String nombre;
     private String direccion;
-
-    @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
-
-    @Column(name = "telefono")
     private Integer telefono;
-
-    @Column(name = "apertura", length = 10)
-    private String apertura;
-
-    @Column(name = "cierre", length = 10)
-    private String cierre;
-
-    @Column(name = "latitud", precision = 10, scale = 7)
+    private LocalTime apertura;
+    private LocalTime cierre;
     private BigDecimal latitud;
-
-    @Column(name = "longitud", precision = 10, scale = 7)
     private BigDecimal longitud;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "documento_vecino", referencedColumnName = "documento", insertable = false, updatable = false)
-    private Vecino vecino;
+    @ElementCollection
+    @CollectionTable(name = "comercio_archivo", joinColumns = @JoinColumn(name = "comercio_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "nombre")
+    private List<String> archivos = new ArrayList<>();
+
+    protected Comercio() {
+    }
+
+    public Comercio(String documento, String nombre, String direccion, String descripcion, Integer telefono,
+            LocalTime apertura, LocalTime cierre, BigDecimal latitud, BigDecimal longitud, List<String> archivos) {
+        this.documento = documento;
+        this.nombre = nombre;
+        this.direccion = direccion;
+        this.descripcion = descripcion;
+        this.telefono = telefono;
+        this.apertura = apertura;
+        this.cierre = cierre;
+        this.latitud = latitud;
+        this.longitud = longitud;
+        this.archivos.addAll(archivos);
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public String getDireccion() {
+        return direccion;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public Integer getTelefono() {
+        return telefono;
+    }
+
+    public LocalTime getApertura() {
+        return apertura;
+    }
+
+    public LocalTime getCierre() {
+        return cierre;
+    }
+
+    public BigDecimal getLatitud() {
+        return latitud;
+    }
+
+    public BigDecimal getLongitud() {
+        return longitud;
+    }
+
+    public List<String> getArchivos() {
+        return archivos;
+    }
 }

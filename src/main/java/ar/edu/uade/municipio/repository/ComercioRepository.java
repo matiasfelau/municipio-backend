@@ -1,15 +1,15 @@
 package ar.edu.uade.municipio.repository;
 
-import ar.edu.uade.municipio.entity.Comercio;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
+import java.util.Optional;
 
-@Repository
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import ar.edu.uade.municipio.entity.Comercio;
+
 public interface ComercioRepository extends JpaRepository<Comercio, Integer> {
-    Page<Comercio> findAll(Pageable pageable);
-    List<Comercio> findByDocumento(String documento);
+
+    List<Comercio> findByDocumentoOrderByIdDesc(String documento);
+
+    Optional<Comercio> findFirstByDocumentoAndNombreOrderByIdDesc(String documento, String nombre);
 }

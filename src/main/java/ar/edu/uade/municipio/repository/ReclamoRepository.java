@@ -1,14 +1,19 @@
 package ar.edu.uade.municipio.repository;
 
-import ar.edu.uade.municipio.entity.Reclamo;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import java.util.Optional;
 
-@Repository
-public interface ReclamoRepository extends JpaRepository<Reclamo, Integer> {
-    Page<Reclamo> findAll(Pageable pageable);
-    Page<Reclamo> findByEstado(String estado, Pageable pageable);
-    Page<Reclamo> findByDocumento(String documento, Pageable pageable);
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+import ar.edu.uade.municipio.entity.Reclamo;
+import jakarta.persistence.LockModeType;
+
+public interface ReclamoRepository extends JpaRepository<Reclamo, Integer>, JpaSpecificationExecutor<Reclamo> {
+
+    /** Bloquea el reclamo para que dos subidas simultáneas no superen el límite de imágenes. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reclamo r where r.id = :id")
+    Optional<Reclamo> buscarParaAdjuntar(Integer id);
 }
